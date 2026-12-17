@@ -1,5 +1,5 @@
 // 필기노트 오프라인 지원: 앱 파일과 글꼴·PDF 도구를 저장해 두고 인터넷 없이도 열리게 함
-const VERSION = 'pilgi-v1';
+const VERSION = 'pilgi-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 const EXTRA = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
