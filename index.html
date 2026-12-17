@@ -79,7 +79,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .stage{flex:1;display:flex;position:relative;min-width:0}
 #pages.h{flex-direction:row;align-items:flex-start;padding:24px 0 70px;gap:0}
 #scroller.snap{scroll-snap-type:x mandatory}
-#scroller.snap .page{scroll-snap-align:center}
+#scroller.snap .page{scroll-snap-align:center;scroll-snap-stop:always}
 .pnav{position:absolute;top:50%;transform:translateY(-50%);z-index:15;width:44px;height:64px;border:none;border-radius:12px;background:rgba(255,255,255,.9);box-shadow:0 2px 10px rgba(0,0,0,.14);font-size:26px;color:#444;display:none}
 .pnav:hover{background:#fff}
 .flow-h .pnav{display:block}
@@ -1218,7 +1218,23 @@ function bind(){
  $('#bZm').onclick=e=>zoomMenu(e.currentTarget);
  $('#bPage').onclick=e=>pageMenu(e.currentTarget);$('#bExport').onclick=e=>exportMenu(e.currentTarget);
  const sc=$('#scroller');
- sc.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(S.zoom*Math.exp(-e.deltaY*.0025));}},{passive:false});
+ let wLock=false,wT=null;
+ sc.addEventListener('wheel',e=>{
+  if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(S.zoom*Math.exp(-e.deltaY*.0025));return;}
+  if(nb&&S.flow==='h'&&sc.classList.contains('snap')){
+   const pageTaller=(nb.pages[S.cur]||{h:0}).h*S.zoom>sc.clientHeight-40;const horiz=Math.abs(e.deltaX)>Math.abs(e.deltaY);
+   if(!horiz&&pageTaller)return; // 세로로 긴 페이지는 위아래 스크롤 그대로
+   e.preventDefault();clearTimeout(wT);wT=setTimeout(()=>{wLock=false;},260); // 관성 스크롤이 끝날 때까지 잠금
+   const d=horiz?e.deltaX:e.deltaY;if(wLock||Math.abs(d)<6)return;wLock=true;
+   scrollToPage(Math.max(0,Math.min(nb.pages.length-1,S.cur+(d>0?1:-1))));}
+ },{passive:false});
+ let swStart=null,seT=null;
+ sc.addEventListener('touchstart',()=>{if(nb&&S.flow==='h'&&swStart==null)swStart=S.cur;},{passive:true});
+ const pageAtCenter=()=>{const r=sc.getBoundingClientRect(),mid=r.left+sc.clientWidth/2;let best=0,bd=1e9;pageEls().forEach((el,k)=>{const b=el.getBoundingClientRect();const d=Math.abs((b.left+b.right)/2-mid);if(d<bd){bd=d;best=k;}});return best;};
+ const swCheck=()=>{if(swStart==null||!nb||S.flow!=='h'||D)return;const st=swStart,now=pageAtCenter();swStart=null;
+  if(Math.abs(now-st)>1)scrollToPage(st+(now>st?1:-1));};
+ sc.addEventListener('scroll',()=>{clearTimeout(seT);seT=setTimeout(swCheck,140);},{passive:true});
+ sc.addEventListener('scrollend',()=>{clearTimeout(seT);seT=setTimeout(swCheck,30);});
  let raf=0;sc.addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!nb)return;const r=sc.getBoundingClientRect(),hz=S.flow==='h',mid=hz?r.left+sc.clientWidth/2:r.top+sc.clientHeight/2;const els=pageEls();for(let k=0;k<els.length;k++){const b=els[k].getBoundingClientRect();if((hz?b.right:b.bottom)>=mid-15){setCur(k);break;}}});});
  $('#pPrev').onclick=()=>scrollToPage(Math.max(0,S.cur-1));$('#pNext').onclick=()=>scrollToPage(Math.min(nb.pages.length-1,S.cur+1));
  const two=t=>{const a=t[0],b=t[1];return{d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};};
